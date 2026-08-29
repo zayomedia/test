@@ -1,7 +1,8 @@
 # 🧱 ZETRIS
 
 Čiernobiely tetris v štýle Game Boy — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné dieťa:
-pomalé tempo, veľké tlačidlá naspodu obrazovky a marker, kam kocka dopadne.
+pomalé tempo, ovládanie gestami priamo na hracej ploche (úplne bez tlačidiel)
+a marker, kam kocka dopadne.
 
 Celá hra je jeden `index.html` bez závislostí — hracia plocha je roztiahnutá na **100 % šírky
 displeja** (10 stĺpcov, počet riadkov sa prispôsobí výške telefónu) a kreslí sa pixelovo
@@ -20,13 +21,16 @@ ostro ako na Game Boyi (interne 10 px na kocku).
 > Núdzová alternatíva bez hostingu: ulož si `index.html` do aplikácie Súbory
 > a otvor ho — hra funguje aj tak, len bez ikonky na ploche.
 
-## Ovládanie
+## Ovládanie — len gestá, žiadne tlačidlá
 
-| Tlačidlo | Akcia |
+| Gesto | Akcia |
 |---|---|
-| ◀ / ▶ | posúvanie doľava / doprava (dá sa držať) |
-| ⟳ OTOČ | otočenie kocky |
-| ▼ ZASUŇ ▼ | rýchle zasunutie kocky dole |
+| ťahaj prstom do strán | kocka nasleduje prst (posúvanie) |
+| ťukni kdekoľvek na plochu | otočenie kocky |
+| rýchlo švihni prstom dole | rýchle zasunutie kocky naspodok |
+
+Pomalé potiahnutie dole kocku nezhodí — zasunutie spustí len rýchly švih,
+aby dieťa nezhadzovalo kocky omylom. Návod na gestá je aj na úvodnej obrazovke.
 
 Na klávesnici (počítač): šípky = pohyb a otočenie, medzerník = zasunutie, `P` = pauza.
 
