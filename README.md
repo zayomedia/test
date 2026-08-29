@@ -3,8 +3,9 @@
 Čiernobiely tetris v štýle Game Boy — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné dieťa:
 pomalé tempo, veľké tlačidlá naspodu obrazovky a marker, kam kocka dopadne.
 
-Celá hra je jeden `index.html` bez závislostí — hracia plocha má rozlíšenie **100 px na šírku**
-(10 stĺpcov × 18 riadkov po 10 px) a škáluje sa s ostrými pixelmi.
+Celá hra je jeden `index.html` bez závislostí — hracia plocha je roztiahnutá na **100 % šírky
+displeja** (10 stĺpcov, počet riadkov sa prispôsobí výške telefónu) a kreslí sa pixelovo
+ostro ako na Game Boyi (interne 10 px na kocku).
 
 ## Ako spustiť na iPhone a pridať na plochu
 
