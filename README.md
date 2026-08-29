@@ -1,8 +1,8 @@
 # 🧱 ZETRIS
 
-Retro tetris s pastelovými kockami — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné dieťa:
-pomalé tempo, ovládanie gestami priamo na hracej ploche (úplne bez tlačidiel)
-a marker, kam kocka dopadne.
+Žiarivý tetris na tmavomodrom gradiente — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné
+dieťa: pomalé tempo, ovládanie gestami priamo na hracej ploche (úplne bez tlačidiel),
+plynulé animácie a marker, kam kocka dopadne.
 
 Celá hra je jeden `index.html` bez závislostí — hracia plocha je roztiahnutá na **100 % šírky
 displeja** (10 stĺpcov, počet riadkov sa prispôsobí výške telefónu) a kreslí sa ostro
@@ -36,10 +36,13 @@ Na klávesnici (počítač): šípky = pohyb a otočenie, medzerník = zasunutie
 
 ## Funkcie
 
-- 🍬 **pastelové kocky s 3D efektom** — zaoblené rohy, gradient a lesk,
-  každý typ kocky má svoju farbu; retro čiernobiele UI okolo
+- 🌌 **žiarivé farby na tmavomodrom gradiente** — super jednoduché zaoblené kocky
+  bez rámikov a čiar, padajúca kocka jemne svieti; čisté menu v štýle Apple
+- 🌀 **plynulé animácie** — hladké otáčanie aj posúvanie kocky, kreslené
+  pixel-perfect v natívnom rozlíšení displeja
+- 🎆 **ohňostroj pri zmazaní riadku** — riadok sa rozprskne na farebné iskry
 - 🐢 pomalé padanie pre malé deti (1,2 s na riadok, zrýchľuje len jemne)
-- 👻 čiarkovaný **marker dopadu** vo farbe kocky ukazuje, kam zapadne
+- 👻 priesvitný **marker dopadu** vo farbe kocky ukazuje, kam zapadne
 - 🧒 štedrý čas na doposunutie kocky po dopade
 - 🏆 **skóre pre viacerých hráčov** — každý hráč má meno a svoj rekord,
   na konci hry sa ukáže rebríček (ukladá sa lokálne v telefóne)

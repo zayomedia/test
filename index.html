@@ -4,161 +4,161 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Zetris</title>
-<meta name="description" content="Čiernobiely Game Boy tetris pre deti — pomalé tempo, veľké tlačidlá, skóre hráčov.">
-<meta name="theme-color" content="#141414">
+<meta name="description" content="Žiarivý tetris pre deti — plynulé animácie, ovládanie gestami, ohňostroje a skóre hráčov.">
+<meta name="theme-color" content="#040613">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Zetris">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
-  --ink:#141414;
-  --mid:#8a8a8a;
-  --lt:#cfcfcf;
-  --paper:#f4f4f4;
-  --bg:#d8d8d8;
+  --bg0:#0b1240;                 /* tmavomodrý gradient — vrch */
+  --bg1:#040613;                 /* tmavomodrý gradient — spodok */
+  --txt:#f5f5f7;
+  --txt2:rgba(235,235,245,.62);
+  --fill:rgba(255,255,255,.10);
+  --fill2:rgba(255,255,255,.18);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
-  margin:0;background:var(--bg);color:var(--ink);
-  font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;
+  margin:0;background:var(--bg1);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-user-select:none;user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   touch-action:manipulation;overflow:hidden;overscroll-behavior:none;
 }
 #app{
   position:fixed;inset:0;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,var(--bg0),var(--bg1) 78%);
   padding-top:env(safe-area-inset-top);
   padding-left:env(safe-area-inset-left);
   padding-right:env(safe-area-inset-right);
   padding-bottom:env(safe-area-inset-bottom);
 }
-header{
-  background:var(--paper);border-bottom:3px solid var(--ink);
-  padding:6px 10px 5px;flex:none;
-}
-#hudTop{display:flex;align-items:center;gap:8px}
+header{padding:10px 16px 2px;flex:none}
+#hudTop{display:flex;align-items:center;gap:10px}
 #playerName{
-  font-weight:800;font-size:15px;letter-spacing:1px;text-transform:uppercase;
+  font-weight:600;font-size:17px;letter-spacing:-.2px;
   flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-#nextWrap{display:flex;align-items:center;gap:5px}
-#nextLbl{font-size:9px;color:var(--mid);font-weight:700;letter-spacing:1px}
-#nextCv{
-  width:36px;height:36px;border:2px solid var(--ink);background:var(--paper);
-  display:block;
-}
+#nextWrap{display:flex;align-items:center;gap:6px}
+#nextLbl{font-size:10px;color:var(--txt2);font-weight:500;letter-spacing:.6px;text-transform:uppercase}
+#nextCv{width:34px;height:34px;display:block}
 .iconBtn{
-  width:40px;height:36px;border:2px solid var(--ink);border-radius:8px;
-  background:var(--paper);color:var(--ink);font-size:15px;font-weight:800;
+  width:36px;height:36px;border:none;border-radius:50%;
+  background:var(--fill);color:var(--txt);font-size:14px;font-weight:600;
   font-family:inherit;padding:0;line-height:1;
 }
-.iconBtn:active{background:var(--ink);color:var(--paper)}
-#btnSound.off{text-decoration:line-through;opacity:.4}
+.iconBtn:active{background:var(--fill2);transform:scale(.94)}
+#btnSound.off{opacity:.4;text-decoration:line-through}
 #hudStats{
-  display:flex;justify-content:space-between;gap:6px;margin-top:5px;
-  font-size:11px;letter-spacing:.5px;color:var(--mid);font-weight:700;
+  display:flex;justify-content:space-between;gap:8px;margin-top:8px;
 }
-#hudStats b{color:var(--ink);font-size:14px;display:block;margin-top:1px}
-#hudStats .stat{text-align:center;min-width:0}
+#hudStats .stat{text-align:center;min-width:0;flex:1}
+#hudStats .stat{
+  font-size:10px;letter-spacing:.6px;color:var(--txt2);font-weight:500;text-transform:uppercase;
+}
+#hudStats b{
+  display:block;color:var(--txt);font-size:17px;font-weight:600;margin-top:1px;
+  font-variant-numeric:tabular-nums;letter-spacing:0;
+}
 main{
   flex:1;min-height:0;position:relative;
-  display:flex;align-items:center;justify-content:center;padding:6px 0;
+  display:flex;align-items:center;justify-content:center;padding:8px 0;
   touch-action:none;
 }
-@media (max-height:700px){
-  h1{font-size:32px}
-}
-#cv{
-  border:4px solid var(--ink);background:var(--paper);
-  display:block;border-radius:2px;
-}
-.hint{
-  display:flex;flex-direction:column;gap:4px;text-align:left;
-  border:2px solid var(--ink);border-radius:10px;background:var(--paper);
-  padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:1px;
-}
-/* ---------- overlays ---------- */
+#cv{background:rgba(255,255,255,.05);border-radius:18px;display:block}
+/* ---------- prekrytia (menu, pauza, koniec) ---------- */
 .ov{
   position:absolute;inset:0;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:10px;background:rgba(216,216,216,.97);text-align:center;padding:14px;
+  gap:14px;text-align:center;padding:20px;
+  background:rgba(4,6,19,.72);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);
+  backdrop-filter:blur(24px) saturate(1.4);
 }
 [hidden]{display:none!important}
 h1{
-  margin:0;font-size:42px;font-weight:900;letter-spacing:5px;
-  text-shadow:3px 3px 0 var(--mid);
+  margin:0 0 2px;font-size:52px;font-weight:700;letter-spacing:-1px;color:#fff;
+  background:linear-gradient(92deg,#3ec9ff,#bf5af2 52%,#ff375f);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
 }
-.sub{margin:0;font-size:12px;letter-spacing:2px;color:var(--mid);font-weight:700}
+.sub{margin:0;font-size:15px;color:var(--txt2);font-weight:400;letter-spacing:-.1px}
 .big{
-  border:3px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--paper);
-  font-family:inherit;font-weight:800;font-size:20px;letter-spacing:2px;
-  padding:14px 26px;box-shadow:0 4px 0 var(--mid);
+  border:none;border-radius:26px;background:#fff;color:#000;
+  font-family:inherit;font-weight:600;font-size:17px;letter-spacing:-.2px;
+  padding:15px 44px;margin-top:4px;
 }
-.big:active{transform:translateY(4px);box-shadow:none}
+.big:active{opacity:.7;transform:scale(.97)}
 .ghostBtn{
-  border:3px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);
-  font-family:inherit;font-weight:800;font-size:14px;letter-spacing:1px;padding:10px 18px;
+  border:none;border-radius:22px;background:var(--fill);color:var(--txt);
+  font-family:inherit;font-weight:600;font-size:15px;padding:12px 24px;
 }
-.ghostBtn:active{background:var(--ink);color:var(--paper)}
+.ghostBtn:active{background:var(--fill2);transform:scale(.97)}
 #players{
-  display:flex;flex-direction:column;gap:6px;max-height:34%;overflow-y:auto;
-  -webkit-overflow-scrolling:touch;width:min(240px,80%);touch-action:pan-y;
+  display:flex;flex-direction:column;gap:8px;max-height:32%;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;width:min(250px,82%);touch-action:pan-y;
 }
 #players button{
-  border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);
-  font-family:inherit;font-weight:800;font-size:15px;letter-spacing:1px;
-  padding:9px 12px;display:flex;justify-content:space-between;gap:8px;
+  border:none;border-radius:14px;background:var(--fill);color:var(--txt);
+  font-family:inherit;font-weight:600;font-size:16px;letter-spacing:-.2px;
+  padding:12px 16px;display:flex;justify-content:space-between;gap:10px;
 }
-#players button .pb{color:var(--mid);font-weight:700}
-#players button.sel{background:var(--ink);color:var(--paper)}
-#players button.sel .pb{color:var(--lt)}
-#players .none{font-size:11px;color:var(--mid);letter-spacing:1px}
-#newRow{display:flex;gap:6px;width:min(240px,80%)}
+#players button:active{background:var(--fill2)}
+#players button .pb{color:var(--txt2);font-weight:500;font-variant-numeric:tabular-nums}
+#players button.sel{background:#fff;color:#000}
+#players button.sel .pb{color:rgba(0,0,0,.5)}
+#players .none{font-size:13px;color:var(--txt2)}
+#newRow{display:flex;gap:8px;width:min(250px,82%)}
 #nameInp{
-  flex:1;min-width:0;border:2px solid var(--ink);border-radius:10px;background:var(--paper);
-  color:var(--ink);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:1px;
-  padding:8px 10px;text-transform:uppercase;outline:none;
+  flex:1;min-width:0;border:none;border-radius:14px;background:var(--fill);
+  color:var(--txt);font-family:inherit;font-weight:500;font-size:16px;
+  padding:12px 14px;outline:none;
 }
+#nameInp::placeholder{color:var(--txt2)}
+#nameInp:focus-visible{outline:2px solid #0a84ff}
 #addBtn{
-  width:46px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);
-  color:var(--ink);font-family:inherit;font-weight:900;font-size:22px;
+  width:46px;border:none;border-radius:14px;background:var(--fill);
+  color:var(--txt);font-family:inherit;font-weight:600;font-size:22px;
 }
-#addBtn:active{background:var(--ink);color:var(--paper)}
-#overScore{font-size:30px;font-weight:900;margin:0;letter-spacing:1px}
-#recordMsg{margin:0;font-size:14px;font-weight:800;letter-spacing:1px}
+#addBtn:active{background:var(--fill2)}
+.hint{margin:2px 0 0;font-size:13px;line-height:1.8;color:var(--txt2);font-weight:400}
+#overScore{
+  font-size:60px;font-weight:700;letter-spacing:-1.5px;margin:0;line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+#recordMsg{margin:0;font-size:15px;font-weight:600;color:#ffd60a}
 #topList{
-  list-style:none;margin:0;padding:8px 14px;border:2px solid var(--ink);border-radius:10px;
-  background:var(--paper);font-size:13px;font-weight:700;letter-spacing:1px;
-  display:flex;flex-direction:column;gap:3px;min-width:min(230px,75%);
+  list-style:none;margin:2px 0 0;padding:0;font-size:15px;
+  display:flex;flex-direction:column;gap:7px;min-width:min(220px,72%);
 }
-#topList li{display:flex;justify-content:space-between;gap:14px}
-#topList li.me{background:var(--ink);color:var(--paper);margin:0 -8px;padding:1px 8px;border-radius:6px}
-.btnRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.ver{
-  position:absolute;bottom:6px;right:10px;
-  font-size:10px;color:var(--mid);letter-spacing:1px;font-weight:700;
-}
+#topList li{display:flex;justify-content:space-between;gap:16px;color:var(--txt2);font-weight:500}
+#topList li b,#topList li span:last-child{font-variant-numeric:tabular-nums}
+#topList li.me{color:var(--txt);font-weight:600}
+.btnRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.ver{position:absolute;bottom:8px;right:14px;font-size:11px;color:var(--txt2)}
+button:focus-visible{outline:2px solid #0a84ff}
+@media (max-height:700px){h1{font-size:40px}#overScore{font-size:46px}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <div id="hudTop">
-      <span id="playerName">ZETRIS</span>
-      <span id="nextWrap"><span id="nextLbl">ĎALŠIA</span><canvas id="nextCv" width="40" height="40"></canvas></span>
+      <span id="playerName">Zetris</span>
+      <span id="nextWrap"><span id="nextLbl">Ďalšia</span><canvas id="nextCv" width="40" height="40"></canvas></span>
       <button id="btnSound" class="iconBtn" aria-label="Zvuk">♪&#xFE0E;</button>
       <button id="btnPause" class="iconBtn" aria-label="Pauza">❚❚</button>
     </div>
     <div id="hudStats">
-      <span class="stat">SKÓRE<b id="stScore">0</b></span>
-      <span class="stat">NAJVIAC<b id="stBest">0</b></span>
-      <span class="stat">RIADKY<b id="stLines">0</b></span>
-      <span class="stat">ÚROVEŇ<b id="stLevel">1</b></span>
+      <span class="stat">Skóre<b id="stScore">0</b></span>
+      <span class="stat">Rekord<b id="stBest">0</b></span>
+      <span class="stat">Riadky<b id="stLines">0</b></span>
+      <span class="stat">Úroveň<b id="stLevel">1</b></span>
     </div>
   </header>
 
@@ -166,36 +166,32 @@ h1{
     <canvas id="cv" width="100" height="180"></canvas>
 
     <div id="menu" class="ov">
-      <h1>ZETRIS</h1>
-      <p class="sub">KTO HRÁ?</p>
+      <h1>Zetris</h1>
+      <p class="sub">Kto hrá?</p>
       <div id="players"></div>
       <div id="newRow">
-        <input id="nameInp" placeholder="NOVÉ MENO" maxlength="10" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
+        <input id="nameInp" placeholder="Nové meno" maxlength="10" autocomplete="off" autocapitalize="words" enterkeyhint="done">
         <button id="addBtn" aria-label="Pridať hráča">+</button>
       </div>
-      <div class="hint">
-        <span>◀&#xFE0E;▶&#xFE0E; ŤAHAJ PRSTOM = POSUŇ</span>
-        <span>⟳ ŤUKNI NA PLOCHU = OTOČ</span>
-        <span>▼&#xFE0E; ŠVIHNI DOLE = ZASUŇ</span>
-      </div>
-      <button id="startBtn" class="big">ŠTART ▶&#xFE0E;</button>
+      <button id="startBtn" class="big">Štart</button>
+      <p class="hint">Ťahaj prstom — posunieš<br>Ťukni na plochu — otočíš<br>Švihni dole — zasunieš</p>
       <span id="ver" class="ver"></span>
     </div>
 
     <div id="paused" class="ov" hidden>
-      <h1 style="font-size:30px">PAUZA</h1>
-      <button id="resumeBtn" class="big">POKRAČUJ ▶&#xFE0E;</button>
-      <button id="quitBtn" class="ghostBtn">KONIEC HRY</button>
+      <h1 style="font-size:34px">Pauza</h1>
+      <button id="resumeBtn" class="big">Pokračovať</button>
+      <button id="quitBtn" class="ghostBtn">Ukončiť hru</button>
     </div>
 
     <div id="over" class="ov" hidden>
-      <p class="sub">KONIEC HRY</p>
+      <p class="sub">Koniec hry</p>
       <p id="overScore">0</p>
-      <p id="recordMsg" hidden>★ NOVÝ REKORD! ★</p>
+      <p id="recordMsg" hidden>✨ Nový rekord!</p>
       <ol id="topList"></ol>
       <div class="btnRow">
-        <button id="againBtn" class="big">ZNOVA ▶&#xFE0E;</button>
-        <button id="menuBtn" class="ghostBtn">HRÁČI</button>
+        <button id="againBtn" class="big">Znova</button>
+        <button id="menuBtn" class="ghostBtn">Hráči</button>
       </div>
     </div>
   </main>
@@ -204,26 +200,29 @@ h1{
 
 <script>
 'use strict';
-/* ============ ZETRIS — čiernobiely Game Boy tetris pre deti ============ */
+/* ============ ZETRIS — žiarivý tetris pre deti, plynulé animácie ============ */
 
-const GAME_VER='v5';                      // zobrazené v menu — podľa toho vidno, či beží najnovšia verzia
+const GAME_VER='v6';                      // zobrazené v menu — podľa toho vidno, či beží najnovšia verzia
 const COLS=10;                            // 10 stĺpcov, plocha na 100 % šírky displeja
 let ROWS=18;                              // počet riadkov sa prispôsobí výške displeja (vo fit)
 const LOCK_MS=650, LOCK_RESETS=12;        // štedrý čas na doposunutie kocky po dopade
-const CLEAR_MS=420, BLINK_MS=70;
+const CLEAR_MS=520;                       // miznutie riadku + ohňostroj
 const TAP_PX=14, SWIPE_PX=55, SWIPE_VY=0.4; // gestá: ťuknutie / švih dole
 const SCORE_TBL={1:100,2:300,3:500,4:800};
 const gravMs=lvl=>Math.max(450,1200-(lvl-1)*100);  // pomalý štart pre 6-ročné dieťa
 
-const PAPER='#f4f4f4';
-const COLORS={                            // pastelové farby kociek
-  I:'#a7dbe8', O:'#f6e3a1', T:'#cfb9e6', S:'#b8e2b2',
-  Z:'#f5b8c4', J:'#b0c7ec', L:'#f8cda6',
+const COLORS={                            // žiarivé farby kociek
+  I:'#3ec9ff', O:'#ffd60a', T:'#bf5af2', S:'#30d158',
+  Z:'#ff375f', J:'#0a84ff', L:'#ff9f0a',
 };
 function shade(hex,f){                    // f>0 zosvetlí, f<0 stmaví
   const n=parseInt(hex.slice(1),16),t=f<0?0:255,a=Math.abs(f);
   const m=v=>Math.round(v+(t-v)*a);
   return 'rgb('+m(n>>16&255)+','+m(n>>8&255)+','+m(n&255)+')';
+}
+function colA(hex,a){                     // hex → rgba s priehľadnosťou
+  const n=parseInt(hex.slice(1),16);
+  return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';
 }
 function rr(c,x,y,w,h,r){                 // zaoblený obdĺžnik
   c.beginPath();c.moveTo(x+r,y);
@@ -256,7 +255,7 @@ if(!Array.isArray(db.players))db={players:[],last:null};
 const saveDb=()=>LS.set('zetris-players-v1',db);
 const curPlayer=()=>db.players.find(p=>p.n===db.last)||null;
 
-/* ---------- zvuk (jednoduché Game Boy pípanie) ---------- */
+/* ---------- zvuk ---------- */
 let AC=null, muted=LS.get('zetris-muted',false);
 function ac(){
   if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}
@@ -296,7 +295,7 @@ const sfx={
   move(){beep(360,0.03,0.05)},
   rot(){beep(620,0.05,0.12)},
   whoosh(){sweep(700,160,0.09,0.16,'sawtooth')},               // let kocky dole
-  place(){sweep(180,70,0.13,0.34,'triangle');beep(430,0.04,0.1,0.02)}, // podanie (dopad)
+  place(){sweep(180,70,0.13,0.34,'triangle');beep(430,0.04,0.1,0.02)}, // dopad kocky
   clear(n){                                                    // mazanie riadku
     beep(523,0.09,0.22);beep(659,0.09,0.22,0.09);
     beep(784,0.1,0.22,0.18);beep(1047,0.14,0.2,0.27);
@@ -314,6 +313,9 @@ let state='menu';                 // menu | playing | clearing | paused | over
 let gravAcc=0, lockAt=0, lockResets=0;
 let clearRows=[], clearStart=0;
 let lastT=0;
+/* vykresľovaný (animovaný) stav padajúcej kocky */
+let vx=0, vy=0, vrot=0;
+let particles=[];                 // ohňostroj
 
 function newBoard(){return Array.from({length:ROWS},()=>Array(COLS).fill(0))}
 function takeBag(){
@@ -341,7 +343,7 @@ function ghostY(){
   return gy;
 }
 function grounded(){return collide(cur.c,cur.x,cur.y+1)}
-function touchLock(){                  // po pohybe na zemi predĺž čas na zamknutie
+function touchLock(){
   if(grounded()&&lockResets<LOCK_RESETS){lockAt=performance.now();lockResets++}
   if(!grounded())lockAt=0;
 }
@@ -357,7 +359,9 @@ function tryRotate(){
   const rc=cur.c.map(([x,y])=>[cur.n-1-y,x]);
   for(const [kx,ky] of KICKS){
     if(!collide(rc,cur.x+kx,cur.y+ky)){
-      cur.c=rc;cur.x+=kx;cur.y+=ky;touchLock();sfx.rot();return;
+      cur.c=rc;cur.x+=kx;cur.y+=ky;
+      vrot=Math.max(-Math.PI,vrot-Math.PI/2);   // plynulé dotočenie do novej polohy
+      touchLock();sfx.rot();return;
     }
   }
 }
@@ -370,6 +374,7 @@ function hardDrop(){
   let n=0;
   while(!collide(cur.c,cur.x,cur.y+1)){cur.y++;n++}
   score+=n*2;
+  vy=cur.y;vrot=0;                              // zasunutie je okamžité
   sfx.whoosh();
   lockPiece();
   updateHud();
@@ -380,10 +385,29 @@ function spawnNext(){
   cur=nxt||makePiece(takeBag());
   nxt=makePiece(takeBag());
   gravAcc=0;lockAt=0;lockResets=0;
+  vx=cur.x;vy=cur.y;vrot=0;
   if(g.active){g.pieceX=cur.x;g.sx=g.px;g.sy=g.py;g.dyRun=0;g.dxRun=0}
   drawNext();
   if(collide(cur.c,cur.x,cur.y)){gameOver();return false}
   return true;
+}
+function spawnFireworks(rows){
+  for(const r of rows)for(let x=0;x<COLS;x++){
+    const t=board[r]&&board[r][x];
+    const col=COLORS[t]||Object.values(COLORS)[(x+r)%7];
+    for(let i=0;i<6;i++){
+      const a=Math.random()*Math.PI*2;
+      const sp=0.002+Math.random()*0.007;       // rýchlosť v bunkách/ms
+      particles.push({
+        x:x+0.5, y:r+0.5,
+        vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-0.003,
+        life:450+Math.random()*450, max:900,
+        col:i%3===0?'#ffffff':col,
+        sz:0.05+Math.random()*0.09,
+      });
+    }
+  }
+  if(particles.length>700)particles.splice(0,particles.length-700);
 }
 function lockPiece(){
   for(const [cx,cy] of cur.c){
@@ -395,6 +419,7 @@ function lockPiece(){
   for(let y=0;y<ROWS;y++)if(board[y].every(v=>v))full.push(y);
   if(full.length){
     state='clearing';clearRows=full;clearStart=performance.now();
+    spawnFireworks(full);
     sfx.clear(full.length);
   }else{
     sfx.place();
@@ -415,7 +440,7 @@ function finishClear(){
 function startGame(){
   board=newBoard();bag=[];
   score=0;lines=0;level=1;gravAcc=0;lockAt=0;lockResets=0;
-  nxt=null;
+  nxt=null;particles=[];
   $('menu').hidden=true;$('over').hidden=true;$('paused').hidden=true;
   state='playing';
   spawnNext();
@@ -448,57 +473,76 @@ function resumeGame(){
   state='playing';
 }
 
-/* ---------- kreslenie: pastelové kocky s 3D efektom ---------- */
-function drawBlock(c,gx,gy,cs,type,muted){
-  const col=COLORS[type]||'#c8c8c8';          // odtiene vždy z pôvodnej hex farby
-  const x=gx*cs,y=gy*cs;
-  const pad=Math.max(1,cs*0.045),r=cs*0.24,w=cs-2*pad;
-  const grd=c.createLinearGradient(0,y,0,y+cs);
-  grd.addColorStop(0,shade(col,muted?0.22:0.30));      // svetlý vrch
-  grd.addColorStop(0.45,muted?shade(col,-0.07):col);   // usadené o chlp tmavšie
-  grd.addColorStop(1,shade(col,muted?-0.20:-0.16));    // tmavší spodok
-  rr(c,x+pad,y+pad,w,w,r);
-  c.fillStyle=grd;c.fill();
-  c.lineWidth=Math.max(1,cs*0.06);
-  c.strokeStyle=shade(col,-0.34);
-  c.stroke();
-  rr(c,x+pad+w*0.14,y+pad+w*0.08,w*0.72,w*0.30,r*0.6);  // lesk
-  c.fillStyle=muted?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.5)';
+/* ---------- kreslenie: žiarivé kocky bez rámikov, plynulé animácie ---------- */
+function drawBlock(c,gx,gy,cs,type,dim){
+  const col=COLORS[type]||'#8e8e93';
+  const pad=cs*0.045,r=cs*0.26,w=cs-2*pad;
+  c.fillStyle=dim?shade(col,-0.16):col;
+  rr(c,gx*cs+pad,gy*cs+pad,w,w,r);
   c.fill();
 }
-function drawGhost(c,gx,gy,cs,type){          // marker dopadu — čiarkovaný obrys
-  const x=gx*cs,y=gy*cs,pad=cs*0.10,w=cs-2*pad;
-  c.save();
-  c.setLineDash([cs*0.16,cs*0.12]);
-  c.lineWidth=Math.max(1,cs*0.06);
-  c.strokeStyle=shade(COLORS[type]||'#999999',-0.25);
-  rr(c,x+pad,y+pad,w,w,cs*0.2);
-  c.stroke();
-  c.restore();
+function drawGhostCell(gx,gy,cs,type){        // marker dopadu — priesvitná výplň
+  const pad=cs*0.045,r=cs*0.26,w=cs-2*pad;
+  ctx.fillStyle=colA(COLORS[type]||'#ffffff',0.16);
+  rr(ctx,gx*cs+pad,gy*cs+pad,w,w,r);
+  ctx.fill();
+}
+function drawActive(cs){                      // padajúca kocka — žiara + plynulá rotácia
+  const col=COLORS[cur.t];
+  const cx=(vx+cur.n/2)*cs, cy=(vy+cur.n/2)*cs;
+  const pad=cs*0.045,r=cs*0.26,w=cs-2*pad;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(vrot);
+  ctx.shadowColor=col;ctx.shadowBlur=cs*0.45;
+  ctx.fillStyle=col;
+  for(const [dx,dy] of cur.c){
+    rr(ctx,(dx-cur.n/2)*cs+pad,(dy-cur.n/2)*cs+pad,w,w,r);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 function draw(t){
   const cs=cv.width/COLS;
-  ctx.fillStyle=PAPER;ctx.fillRect(0,0,cv.width,cv.height);
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)
-    if(board&&board[y][x])drawBlock(ctx,x,y,cs,board[y][x],true);
-  if(state==='clearing'){
-    const on=Math.floor((t-clearStart)/BLINK_MS)%2===0;
-    for(const r of clearRows){
-      ctx.fillStyle=on?'#ffffff':'#ffdf8e';
-      ctx.fillRect(0,r*cs,COLS*cs,cs);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(let y=0;y<ROWS;y++){
+    if(state==='clearing'&&clearRows.includes(y))continue;
+    for(let x=0;x<COLS;x++)if(board&&board[y][x])drawBlock(ctx,x,y,cs,board[y][x],true);
+  }
+  if(state==='clearing'){                     // mazané riadky sa scvrknú a zmiznú
+    const p=Math.min(1,(t-clearStart)/CLEAR_MS), s=1-p;
+    ctx.globalAlpha=s;
+    for(const r of clearRows)for(let x=0;x<COLS;x++){
+      const ty=board[r][x];if(!ty)continue;
+      const w=cs*0.9*s;
+      ctx.fillStyle=COLORS[ty];
+      rr(ctx,(x+0.5)*cs-w/2,(r+0.5)*cs-w/2,w,w,Math.max(1,w*0.28));
+      ctx.fill();
     }
+    ctx.globalAlpha=1;
   }
   if(state==='playing'&&cur){
     const gy=ghostY();
-    if(gy>cur.y)for(const [cx,cy] of cur.c)if(gy+cy>=0)drawGhost(ctx,cur.x+cx,gy+cy,cs,cur.t);
-    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)drawBlock(ctx,cur.x+cx,cur.y+cy,cs,cur.t,false);
+    if(gy>cur.y)for(const [cx,cy] of cur.c)if(gy+cy>=0)drawGhostCell(cur.x+cx,gy+cy,cs,cur.t);
+    drawActive(cs);
   }
-  if(state==='paused'&&cur){
-    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)drawBlock(ctx,cur.x+cx,cur.y+cy,cs,cur.t,false);
+  if(state==='paused'&&cur)drawActive(cs);
+  if(particles.length){                       // ohňostroj
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    for(const p of particles){
+      ctx.globalAlpha=Math.max(0,p.life/p.max);
+      ctx.fillStyle=p.col;
+      ctx.beginPath();
+      ctx.arc(p.x*cs,p.y*cs,p.sz*cs,0,6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha=1;
   }
 }
 function drawNext(){
-  nctx.fillStyle=PAPER;nctx.fillRect(0,0,nextCv.width,nextCv.height);
+  nctx.clearRect(0,0,nextCv.width,nextCv.height);
   if(!nxt)return;
   const cs=nextCv.width/4;
   let minX=9,maxX=-9,minY=9,maxY=-9;
@@ -520,11 +564,25 @@ function loop(t){
     }else{
       lockAt=0;
       gravAcc+=dt;
-      const g=gravMs(level);
-      if(gravAcc>=g){gravAcc-=g;cur.y++}
+      const g2=gravMs(level);
+      if(gravAcc>=g2){gravAcc-=g2;cur.y++}
     }
   }else if(state==='clearing'&&t-clearStart>=CLEAR_MS){
     finishClear();
+  }
+  if((state==='playing'||state==='paused')&&cur){   // plynulé dobehnutie pohybu a rotácie
+    const kx=1-Math.exp(-dt/40), ky=1-Math.exp(-dt/80), kr=1-Math.exp(-dt/60);
+    vx+=(cur.x-vx)*kx;
+    vy+=(cur.y-vy)*ky;
+    vrot+=(0-vrot)*kr;
+    if(Math.abs(vrot)<0.01)vrot=0;
+  }
+  for(let i=particles.length-1;i>=0;i--){           // častice ohňostroja
+    const p=particles[i];
+    p.life-=dt;
+    if(p.life<=0){particles.splice(i,1);continue}
+    p.vy+=0.000016*dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
   }
   draw(t);
 }
@@ -536,7 +594,7 @@ function updateHud(){
   $('stLevel').textContent=level;
   const p=curPlayer();
   $('stBest').textContent=Math.max(score,p?(p.best||0):0);
-  $('playerName').textContent=p?p.n:'ZETRIS';
+  $('playerName').textContent=p?p.n:'Zetris';
 }
 
 /* ---------- hráči ---------- */
@@ -544,7 +602,7 @@ function renderPlayers(){
   const box=$('players');box.textContent='';
   if(!db.players.length){
     const d=document.createElement('div');d.className='none';
-    d.textContent='PRIDAJ SVOJE MENO ↓';box.appendChild(d);return;
+    d.textContent='Pridaj svoje meno ↓';box.appendChild(d);return;
   }
   for(const p of db.players){
     const b=document.createElement('button');
@@ -557,7 +615,7 @@ function renderPlayers(){
   }
 }
 function addPlayerFromInput(){
-  const name=$('nameInp').value.trim().toUpperCase().slice(0,10);
+  const name=$('nameInp').value.trim().slice(0,10);
   if(!name)return false;
   if(!db.players.some(p=>p.n===name))db.players.push({n:name,best:0,g:0});
   db.last=name;saveDb();
@@ -585,19 +643,20 @@ function showMenu(){
   renderPlayers();updateHud();
 }
 
-/* ---------- veľkosť plochy: 100 % šírky displeja, riadky podľa výšky ---------- */
+/* ---------- veľkosť plochy: 100 % šírky, pixel-perfect na rozlíšenie displeja ---------- */
 function fit(){
   const wrap=$('fieldWrap');
-  const w=wrap.clientWidth-8, h=wrap.clientHeight-20;   // mínus rám a odsadenie
+  const w=wrap.clientWidth-8, h=wrap.clientHeight-16;
   if(w<=0||h<=0)return;
-  if(state==='menu'||state==='over'){                   // riadky meníme len mimo hry
+  if(state==='menu'||state==='over'){                 // riadky meníme len mimo hry
     const r=Math.max(8,Math.min(18,Math.floor(h/(w/COLS))));
     if(r!==ROWS){ROWS=r;board=newBoard();}
   }
-  const cell=Math.min(w/COLS,h/ROWS);
+  const d=Math.min(3,window.devicePixelRatio||1);
+  let cell=Math.min(w/COLS,h/ROWS);
+  cell=Math.floor(cell*d)/d;                          // zarovnanie na fyzické pixely
   cv.style.width=(cell*COLS)+'px';
   cv.style.height=(cell*ROWS)+'px';
-  const d=Math.min(3,window.devicePixelRatio||1);       // ostré kreslenie na retine
   cv.width=Math.round(cell*COLS*d);
   cv.height=Math.round(cell*ROWS*d);
 }
@@ -620,9 +679,9 @@ wrapEl.addEventListener('pointermove',e=>{
   const stepY=y-g.py;
   if(stepY>0){g.dyRun+=stepY;g.dxRun+=Math.abs(x-g.px)}   // súvislý pohyb nadol
   else{g.dyRun=0;g.dxRun=0}
-  const vy=stepY/Math.max(1,t-g.pt);                      // rýchlosť švihu
+  const vyv=stepY/Math.max(1,t-g.pt);                     // rýchlosť švihu
   g.px=x;g.py=y;g.pt=t;
-  if(g.dyRun>SWIPE_PX&&g.dyRun>1.3*g.dxRun&&vy>SWIPE_VY){
+  if(g.dyRun>SWIPE_PX&&g.dyRun>1.3*g.dxRun&&vyv>SWIPE_VY){
     g.dropped=true;hardDrop();return;
   }
   const want=g.pieceX+Math.round((x-g.sx)/cellPx());      // kocka nasleduje prst
@@ -639,6 +698,7 @@ wrapEl.addEventListener('pointerup',e=>{
 });
 wrapEl.addEventListener('pointercancel',e=>{if(e.pointerId===g.id)g.active=false});
 
+/* ---------- tlačidlá v hlavičke, menu, klávesnica ---------- */
 $('btnPause').addEventListener('click',()=>{
   if(state==='playing')pauseGame();
   else if(state==='paused')resumeGame();
@@ -654,7 +714,7 @@ $('startBtn').addEventListener('click',()=>{
   if($('nameInp').value.trim())addPlayerFromInput();
   if(!curPlayer()){
     if(db.players.length){db.last=db.players[0].n;saveDb()}
-    else{db.players.push({n:'HRÁČ',best:0,g:0});db.last='HRÁČ';saveDb()}
+    else{db.players.push({n:'Hráč',best:0,g:0});db.last='Hráč';saveDb()}
   }
   updateHud();startGame();
 });
@@ -687,15 +747,19 @@ window.addEventListener('orientationchange',()=>setTimeout(fit,150));
 /* ---------- štart ---------- */
 board=newBoard();
 {const d=Math.min(3,window.devicePixelRatio||1);
- nextCv.width=Math.round(36*d);nextCv.height=Math.round(36*d);}
+ nextCv.width=Math.round(34*d);nextCv.height=Math.round(34*d);}
 $('ver').textContent=GAME_VER;
 if(muted)$('btnSound').classList.add('off');
 renderPlayers();updateHud();fit();
 requestAnimationFrame(t=>{lastT=t;fit();requestAnimationFrame(loop)});
 
 /* testovací hook (nič nemení na hre) */
-window.__zetris={get:()=>({state,t:cur&&cur.t,x:cur&&cur.x,y:cur&&cur.y,
-  cells:cur?cur.c.map(p=>p.join(',')).join(';'):'',score,lines,rows:ROWS})};
+window.__zetris={
+  get:()=>({state,t:cur&&cur.t,x:cur&&cur.x,y:cur&&cur.y,
+    cells:cur?cur.c.map(p=>p.join(',')).join(';'):'',score,lines,rows:ROWS,
+    particles:particles.length}),
+  fw:r=>spawnFireworks([r==null?ROWS-1:r]),
+};
 
 /*SW-REG-START*/
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
