@@ -1,6 +1,6 @@
 /* Zetris service worker — NETWORK-FIRST: vždy skúsi stiahnuť najnovšiu verziu,
    cache slúži len ako záloha pre offline hranie. Staré cache sa mažú pri aktivácii. */
-const VERSION = 'zetris-v6';
+const VERSION = 'zetris-v7';
 const ASSETS = [
   './',
   './index.html',

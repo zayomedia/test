@@ -40,7 +40,10 @@ Na klávesnici (počítač): šípky = pohyb a otočenie, medzerník = zasunutie
   bez rámikov a čiar, padajúca kocka jemne svieti; čisté menu v štýle Apple
 - 🌀 **plynulé animácie** — hladké otáčanie aj posúvanie kocky, kreslené
   pixel-perfect v natívnom rozlíšení displeja
-- 🎆 **ohňostroj pri zmazaní riadku** — riadok sa rozprskne na farebné iskry
+- 🎆 **20 pompéznych efektov pri zmazaní riadku** — pri každom zmazaní sa náhodne
+  spustí iný: ohňostroj, rakety, konfety, hviezdy, dúhová vlna, rázová vlna, kruhy,
+  fontána, špirála, bubliny, meteory, rozbitie na úlomky, srdiečka, hviezdičky,
+  laser, vír, zlatý dážď, pochvalný nápis, blesky alebo plamene
 - 🐢 pomalé padanie pre malé deti (1,2 s na riadok, zrýchľuje len jemne)
 - 👻 priesvitný **marker dopadu** vo farbe kocky ukazuje, kam zapadne
 - 🧒 štedrý čas na doposunutie kocky po dopade

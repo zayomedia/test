@@ -202,7 +202,7 @@ button:focus-visible{outline:2px solid #0a84ff}
 'use strict';
 /* ============ ZETRIS — žiarivý tetris pre deti, plynulé animácie ============ */
 
-const GAME_VER='v6';                      // zobrazené v menu — podľa toho vidno, či beží najnovšia verzia
+const GAME_VER='v7';                      // zobrazené v menu — podľa toho vidno, či beží najnovšia verzia
 const COLS=10;                            // 10 stĺpcov, plocha na 100 % šírky displeja
 let ROWS=18;                              // počet riadkov sa prispôsobí výške displeja (vo fit)
 const LOCK_MS=650, LOCK_RESETS=12;        // štedrý čas na doposunutie kocky po dopade
@@ -315,7 +315,9 @@ let clearRows=[], clearStart=0;
 let lastT=0;
 /* vykresľovaný (animovaný) stav padajúcej kocky */
 let vx=0, vy=0, vrot=0;
-let particles=[];                 // ohňostroj
+let particles=[];                 // častice efektov
+let overlays=[];                  // plošné efekty (záblesky, vlny, nápisy…)
+let lastFx=-1;                    // aby sa efekty hneď neopakovali
 
 function newBoard(){return Array.from({length:ROWS},()=>Array(COLS).fill(0))}
 function takeBag(){
@@ -391,24 +393,132 @@ function spawnNext(){
   if(collide(cur.c,cur.x,cur.y)){gameOver();return false}
   return true;
 }
-function spawnFireworks(rows){
-  for(const r of rows)for(let x=0;x<COLS;x++){
-    const t=board[r]&&board[r][x];
-    const col=COLORS[t]||Object.values(COLORS)[(x+r)%7];
-    for(let i=0;i<6;i++){
-      const a=Math.random()*Math.PI*2;
-      const sp=0.002+Math.random()*0.007;       // rýchlosť v bunkách/ms
-      particles.push({
-        x:x+0.5, y:r+0.5,
-        vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-0.003,
-        life:450+Math.random()*450, max:900,
-        col:i%3===0?'#ffffff':col,
-        sz:0.05+Math.random()*0.09,
-      });
-    }
-  }
-  if(particles.length>700)particles.splice(0,particles.length-700);
+/* ================= 20 pompéznych efektov pri zmazaní riadku ================= */
+const PALETTE=Object.values(COLORS);
+const PRAISE=['Super!','Paráda!','Wow!','Bomba!','Skvelé!','Juchú!'];
+const rnd=n=>Math.random()*n;
+const cellCol=(r,x)=>COLORS[board[r]&&board[r][x]]||PALETTE[(x+r)%7];
+function pt(o){                            // pridaj časticu (súradnice v bunkách)
+  const p=Object.assign({x:0,y:0,vx:0,vy:0,life:700,col:'#fff',sz:0.08,sh:'dot',
+    rot:0,vr:0,grav:0.000016,drag:0,tw:0,shrink:0,ph:rnd(6.283),txt:''},o);
+  p.max=p.life;
+  particles.push(p);
+  if(particles.length>900)particles.splice(0,particles.length-900);
 }
+function ov(o){overlays.push(Object.assign({t0:performance.now(),dur:600,delay:0},o))}
+function starPath(c,x,y,R,rot){
+  c.beginPath();
+  for(let i=0;i<10;i++){
+    const r=i%2?R*0.45:R, a=rot+i*Math.PI/5-Math.PI/2;
+    i?c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+  }
+  c.closePath();
+}
+function heartPath(c,x,y,s){
+  c.beginPath();
+  c.moveTo(x,y+s*0.3);
+  c.bezierCurveTo(x+s*0.5,y-s*0.3,x+s*1.1,y+s*0.3,x,y+s*0.9);
+  c.bezierCurveTo(x-s*1.1,y+s*0.3,x-s*0.5,y-s*0.3,x,y+s*0.3);
+  c.closePath();
+}
+function miniBurst(x,y,col,n){
+  for(let k=0;k<n;k++){const a=rnd(6.283),sp=0.003+rnd(0.005);
+    pt({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:380+rnd(320),col:k%3?col:'#fff',sz:0.05+rnd(0.07)})}
+}
+const FX=[
+  function burst(rows){                    // 1 · klasický ohňostroj
+    for(const r of rows)for(let x=0;x<COLS;x++){const col=cellCol(r,x);
+      for(let i=0;i<6;i++){const a=rnd(6.283),sp=0.002+rnd(0.007);
+        pt({x:x+0.5,y:r+0.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.003,life:450+rnd(450),col:i%3?col:'#fff',sz:0.05+rnd(0.09)})}}},
+  function rockets(rows){                  // 2 · rakety letia hore a vybuchnú
+    for(const r of rows)for(let i=0;i<4;i++)
+      pt({x:1+rnd(COLS-2),y:r+0.5,vy:-0.014-rnd(0.006),grav:0,life:1000,col:PALETTE[i%7],sz:0.12,
+        rk:{ty:Math.max(0.6,r-2-rnd(5))}})},
+  function confetti(rows){                 // 3 · konfety
+    for(const r of rows)for(let i=0;i<26;i++)
+      pt({x:rnd(COLS),y:r+0.5,vx:(Math.random()-0.5)*0.006,vy:-0.006-rnd(0.006),sh:'rect',
+        col:PALETTE[i%7],sz:0.1+rnd(0.09),vr:(Math.random()-0.5)*0.02,grav:0.000022,drag:0.0008,life:900+rnd(400)})},
+  function stars(rows){                    // 4 · rotujúce hviezdy
+    for(const r of rows)for(let i=0;i<14;i++){const a=rnd(6.283),sp=0.002+rnd(0.005);
+      pt({x:rnd(COLS),y:r+0.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.003,sh:'star',
+        col:i%4?PALETTE[i%7]:'#fff',sz:0.14+rnd(0.12),vr:(Math.random()-0.5)*0.015,life:800+rnd(300)})}},
+  function wave(rows){                     // 5 · dúhová vlna
+    for(const r of rows)ov({kind:'wave',y:r,dur:560});
+    miniBurst(COLS/2,rows[0]+0.5,'#fff',10)},
+  function flash(rows){                    // 6 · blesk + rázová vlna
+    const cy=rows[0]+0.5;
+    ov({kind:'flash',dur:280});
+    ov({kind:'ring',x:COLS/2,y:cy,dur:520,col:'#fff'});
+    miniBurst(COLS/2,cy,'#3ec9ff',16)},
+  function rings(rows){                    // 7 · farebné kruhy
+    const cy=rows[0]+0.5;
+    ov({kind:'ring',x:COLS/2,y:cy,dur:520,col:'#3ec9ff'});
+    ov({kind:'ring',x:COLS/2,y:cy,dur:520,delay:130,col:'#bf5af2'});
+    ov({kind:'ring',x:COLS/2,y:cy,dur:520,delay:260,col:'#ff375f'})},
+  function fountain(rows){                 // 8 · fontána
+    for(const r of rows)for(let x=0;x<COLS;x++)for(let i=0;i<3;i++)
+      pt({x:x+0.5,y:r+0.5,vx:(Math.random()-0.5)*0.004,vy:-0.012-rnd(0.008),grav:0.00003,
+        col:i?cellCol(r,x):'#fff',sz:0.06+rnd(0.07),life:700+rnd(300)})},
+  function spiral(rows){                   // 9 · špirála
+    const cy=rows[0]+0.5;
+    for(let i=0;i<26;i++)pt({life:850,col:PALETTE[i%7],sz:0.07+rnd(0.06),grav:0,
+      orb:{cx:COLS/2,cy,a:i/26*6.283,r:0.25,va:0.007+rnd(0.004),vr2:0.0045}})},
+  function bubbles(rows){                  // 10 · bubliny
+    for(const r of rows)for(let i=0;i<16;i++)
+      pt({x:rnd(COLS),y:r+0.5,vy:-0.003-rnd(0.003),grav:-0.000002,sh:'bub',
+        col:PALETTE[i%7],sz:0.12+rnd(0.16),life:1000+rnd(400)})},
+  function meteors(rows){                  // 11 · meteory
+    const cy=rows[0];
+    for(let i=0;i<9;i++)
+      pt({x:rnd(COLS)-2,y:cy-4-rnd(4),vx:0.01+rnd(0.008),vy:0.007+rnd(0.005),sh:'streak',grav:0,
+        col:['#fff','#3ec9ff','#ffd60a'][i%3],sz:0.1,life:450+rnd(250)})},
+  function shatter(rows){                  // 12 · rozbitie na úlomky
+    for(const r of rows)for(let x=0;x<COLS;x++){const col=cellCol(r,x);
+      for(let i=0;i<4;i++)pt({x:x+0.3+rnd(0.4),y:r+0.3+rnd(0.4),vx:(Math.random()-0.5)*0.008,
+        vy:-0.002+rnd(0.003),sh:'rect',col,sz:0.24,vr:(Math.random()-0.5)*0.02,grav:0.00003,life:750+rnd(300)})}},
+  function hearts(rows){                   // 13 · srdiečka
+    for(const r of rows)for(let i=0;i<12;i++)
+      pt({x:rnd(COLS),y:r+0.5,vy:-0.004-rnd(0.003),grav:-0.000001,sh:'heart',
+        col:['#ff375f','#ff7a94','#ffffff'][i%3],sz:0.16+rnd(0.14),life:1000+rnd(400)})},
+  function emoji(rows){                    // 14 · hviezdičky ⭐
+    for(const r of rows)for(let i=0;i<9;i++)
+      pt({x:rnd(COLS),y:r+0.5,vx:(Math.random()-0.5)*0.003,vy:-0.007-rnd(0.004),grav:0.00002,sh:'txt',
+        txt:['⭐','✨','💫','🌟'][i%4],sz:0.5+rnd(0.3),life:900+rnd(300)})},
+  function laser(rows){                    // 15 · laser
+    for(const r of rows)ov({kind:'laser',y:r,dur:460});
+    for(const r of rows)for(let i=0;i<14;i++)
+      pt({x:rnd(COLS),y:r+0.5,vx:(Math.random()-0.5)*0.002,vy:(Math.random()-0.5)*0.004,
+        col:i%2?'#aef3ff':'#fff',sz:0.05+rnd(0.05),life:500+rnd(250)})},
+  function vortex(rows){                   // 16 · vír — nasaje a vystrelí
+    const cy=rows[0]+0.5;
+    for(let i=0;i<26;i++)pt({life:950,col:PALETTE[i%7],sz:0.07+rnd(0.06),grav:0,
+      orb:{cx:COLS/2,cy,a:rnd(6.283),r:2.6+rnd(1.4),va:0.011,vr2:-0.006,out:true}})},
+  function goldRain(rows){                 // 17 · zlatý dážď
+    for(let i=0;i<55;i++)
+      pt({x:rnd(COLS),y:-0.5-rnd(3),vy:0.004+rnd(0.004),grav:0.00002,tw:1,
+        col:['#ffd60a','#fff3b0','#ff9f0a'][i%3],sz:0.05+rnd(0.06),life:1100+rnd(400)})},
+  function praise(rows){                   // 18 · pochvalný nápis
+    const col=PALETTE[Math.floor(rnd(7))];
+    ov({kind:'txt',txt:PRAISE[Math.floor(rnd(PRAISE.length))],col,
+      x:COLS/2,y:Math.max(3,rows[0]-1.5),dur:950});
+    miniBurst(COLS/2,rows[0]+0.5,col,14)},
+  function lightning(rows){                // 19 · blesky
+    for(const r of rows)for(let b=0;b<3;b++){
+      const pts=[];for(let x=0;x<=COLS;x++)pts.push([x,r+0.5+(Math.random()-0.5)*1.3]);
+      ov({kind:'bolt',pts,dur:360,delay:b*70});
+    }
+    for(const r of rows)miniBurst(rnd(COLS),r+0.5,'#9be9ff',8)},
+  function fire(rows){                     // 20 · plamene
+    for(const r of rows)for(let x=0;x<COLS;x++)for(let i=0;i<3;i++)
+      pt({x:x+0.5,y:r+0.5,vx:(Math.random()-0.5)*0.002,vy:-0.003-rnd(0.006),grav:-0.000004,shrink:1,
+        col:['#ff9f0a','#ff375f','#ffd60a'][i%3],sz:0.12+rnd(0.08),life:520+rnd(320)})},
+];
+function pickFx(){
+  let i=Math.floor(rnd(FX.length));
+  if(i===lastFx)i=(i+1)%FX.length;
+  lastFx=i;return i;
+}
+function runFx(i,rows){FX[i%FX.length](rows)}
 function lockPiece(){
   for(const [cx,cy] of cur.c){
     const by=cur.y+cy;
@@ -419,7 +529,7 @@ function lockPiece(){
   for(let y=0;y<ROWS;y++)if(board[y].every(v=>v))full.push(y);
   if(full.length){
     state='clearing';clearRows=full;clearStart=performance.now();
-    spawnFireworks(full);
+    runFx(pickFx(),full);
     sfx.clear(full.length);
   }else{
     sfx.place();
@@ -440,7 +550,7 @@ function finishClear(){
 function startGame(){
   board=newBoard();bag=[];
   score=0;lines=0;level=1;gravAcc=0;lockAt=0;lockResets=0;
-  nxt=null;particles=[];
+  nxt=null;particles=[];overlays=[];
   $('menu').hidden=true;$('over').hidden=true;$('paused').hidden=true;
   state='playing';
   spawnNext();
@@ -527,18 +637,95 @@ function draw(t){
     drawActive(cs);
   }
   if(state==='paused'&&cur)drawActive(cs);
-  if(particles.length){                       // ohňostroj
+  if(particles.length){                       // častice efektov
     ctx.save();
     ctx.globalCompositeOperation='lighter';
     for(const p of particles){
-      ctx.globalAlpha=Math.max(0,p.life/p.max);
+      let a=Math.max(0,p.life/p.max);
+      if(p.tw)a*=0.55+0.45*Math.sin((p.max-p.life)*0.02+p.ph);
+      ctx.globalAlpha=a;
       ctx.fillStyle=p.col;
-      ctx.beginPath();
-      ctx.arc(p.x*cs,p.y*cs,p.sz*cs,0,6.2832);
-      ctx.fill();
+      const X=p.x*cs,Y=p.y*cs,S=p.sz*cs;
+      switch(p.sh){
+        case 'rect':
+          ctx.save();ctx.translate(X,Y);ctx.rotate(p.rot);
+          ctx.fillRect(-S/2,-S*0.35,S,S*0.7);ctx.restore();break;
+        case 'star':
+          ctx.save();ctx.translate(X,Y);ctx.rotate(p.rot);
+          starPath(ctx,0,0,S,0);ctx.fill();ctx.restore();break;
+        case 'heart':
+          heartPath(ctx,X,Y,S);ctx.fill();break;
+        case 'txt':
+          ctx.font=Math.round(S)+'px -apple-system,sans-serif';
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText(p.txt,X,Y);break;
+        case 'bub':
+          ctx.lineWidth=Math.max(1,cs*0.045);ctx.strokeStyle=p.col;
+          ctx.beginPath();ctx.arc(X,Y,S,0,6.2832);ctx.stroke();break;
+        case 'streak':
+          ctx.lineWidth=Math.max(1,cs*0.07);ctx.strokeStyle=p.col;ctx.lineCap='round';
+          ctx.beginPath();ctx.moveTo(X,Y);
+          ctx.lineTo(X-p.vx*90*cs,Y-p.vy*90*cs);ctx.stroke();break;
+        default:{
+          const r2=p.shrink?S*(p.life/p.max):S;
+          ctx.beginPath();ctx.arc(X,Y,Math.max(0.5,r2),0,6.2832);ctx.fill();
+        }
+      }
     }
     ctx.restore();
     ctx.globalAlpha=1;
+  }
+  for(let i=overlays.length-1;i>=0;i--){      // plošné efekty
+    const o=overlays[i];
+    const el=t-o.t0-o.delay;
+    if(el<0)continue;
+    const p=el/o.dur;
+    if(p>=1){overlays.splice(i,1);continue}
+    ctx.save();
+    switch(o.kind){
+      case 'flash':
+        ctx.globalAlpha=(1-p)*0.5;ctx.fillStyle='#fff';
+        ctx.fillRect(0,0,cv.width,cv.height);break;
+      case 'ring':
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha=1-p;ctx.strokeStyle=o.col||'#fff';
+        ctx.lineWidth=Math.max(2,(1-p)*cs*0.35);
+        ctx.beginPath();ctx.arc(o.x*cs,o.y*cs,p*COLS*0.75*cs,0,6.2832);ctx.stroke();break;
+      case 'wave':{
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha=(1-p)*0.85;
+        const gr=ctx.createLinearGradient(0,0,cv.width,0);
+        ['#ff375f','#ff9f0a','#ffd60a','#30d158','#3ec9ff','#bf5af2'].forEach((c2,k)=>gr.addColorStop(k/5,c2));
+        ctx.fillStyle=gr;
+        const half=p*cv.width/2;
+        ctx.fillRect(cv.width/2-half,o.y*cs,half*2,cs);break}
+      case 'laser':{
+        ctx.globalCompositeOperation='lighter';
+        const head=Math.min(1,p/0.6)*cv.width;
+        ctx.globalAlpha=1-p;
+        ctx.strokeStyle='#aef3ff';ctx.lineWidth=cs*0.16;
+        ctx.shadowColor='#3ec9ff';ctx.shadowBlur=cs*0.6;
+        ctx.beginPath();ctx.moveTo(0,(o.y+0.5)*cs);ctx.lineTo(head,(o.y+0.5)*cs);ctx.stroke();
+        ctx.fillStyle='#fff';
+        ctx.beginPath();ctx.arc(head,(o.y+0.5)*cs,cs*0.22,0,6.2832);ctx.fill();break}
+      case 'txt':{
+        const sc=p<0.3?0.6+0.55*(p/0.3):1.05+0.05*Math.cos((p-0.3)*3);
+        ctx.globalAlpha=p>0.7?(1-p)/0.3:1;
+        ctx.translate(o.x*cs,o.y*cs);ctx.scale(sc,sc);
+        ctx.font='700 '+Math.round(cs*1.5)+'px -apple-system,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.shadowColor=o.col;ctx.shadowBlur=cs*0.8;
+        ctx.fillStyle=o.col;ctx.fillText(o.txt,0,0);break}
+      case 'bolt':
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha=(1-p)*(0.5+0.5*Math.random());
+        ctx.strokeStyle='#bff1ff';ctx.lineWidth=Math.max(1.5,cs*0.09);
+        ctx.shadowColor='#3ec9ff';ctx.shadowBlur=cs*0.5;
+        ctx.beginPath();
+        o.pts.forEach(([bx,by],k)=>{k?ctx.lineTo(bx*cs,by*cs):ctx.moveTo(bx*cs,by*cs)});
+        ctx.stroke();break;
+    }
+    ctx.restore();
   }
 }
 function drawNext(){
@@ -577,12 +764,29 @@ function loop(t){
     vrot+=(0-vrot)*kr;
     if(Math.abs(vrot)<0.01)vrot=0;
   }
-  for(let i=particles.length-1;i>=0;i--){           // častice ohňostroja
+  for(let i=particles.length-1;i>=0;i--){           // častice efektov
     const p=particles[i];
     p.life-=dt;
     if(p.life<=0){particles.splice(i,1);continue}
-    p.vy+=0.000016*dt;
-    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.orb){                                      // špirály a víry
+      const o=p.orb;o.a+=o.va*dt;o.r+=o.vr2*dt;
+      if(o.out&&o.r<=0.3){
+        p.orb=null;const sp=0.005+Math.random()*0.004;
+        p.vx=Math.cos(o.a)*sp;p.vy=Math.sin(o.a)*sp;
+      }else{
+        p.x=o.cx+Math.cos(o.a)*o.r;p.y=o.cy+Math.sin(o.a)*o.r*0.75;
+      }
+    }else{
+      p.vy+=p.grav*dt;
+      if(p.drag){const d2=Math.max(0,1-p.drag*dt);p.vx*=d2;p.vy*=d2}
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+    }
+    if(p.sh==='bub'||p.sh==='heart')p.x+=Math.sin((p.max-p.life)*0.008+p.ph)*0.0012*dt;
+    p.rot+=p.vr*dt;
+    if(p.rk&&p.y<=p.rk.ty){                         // raketa dosiahla výšku → výbuch
+      const col=p.col;p.life=0;
+      miniBurst(p.x,p.y,col,14);
+    }
   }
   draw(t);
 }
@@ -757,8 +961,8 @@ requestAnimationFrame(t=>{lastT=t;fit();requestAnimationFrame(loop)});
 window.__zetris={
   get:()=>({state,t:cur&&cur.t,x:cur&&cur.x,y:cur&&cur.y,
     cells:cur?cur.c.map(p=>p.join(',')).join(';'):'',score,lines,rows:ROWS,
-    particles:particles.length}),
-  fw:r=>spawnFireworks([r==null?ROWS-1:r]),
+    particles:particles.length,overlays:overlays.length,fxCount:FX.length}),
+  fw:i=>runFx(i==null?pickFx():i,[ROWS-1]),
 };
 
 /*SW-REG-START*/
