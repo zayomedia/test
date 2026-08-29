@@ -1,12 +1,12 @@
 # 🧱 ZETRIS
 
-Čiernobiely tetris v štýle Game Boy — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné dieťa:
+Retro tetris s pastelovými kockami — jednoduchá PWA hra pre iPhone, stavaná pre 6‑ročné dieťa:
 pomalé tempo, ovládanie gestami priamo na hracej ploche (úplne bez tlačidiel)
 a marker, kam kocka dopadne.
 
 Celá hra je jeden `index.html` bez závislostí — hracia plocha je roztiahnutá na **100 % šírky
-displeja** (10 stĺpcov, počet riadkov sa prispôsobí výške telefónu) a kreslí sa pixelovo
-ostro ako na Game Boyi (interne 10 px na kocku).
+displeja** (10 stĺpcov, počet riadkov sa prispôsobí výške telefónu) a kreslí sa ostro
+v plnom rozlíšení displeja (retina).
 
 ## Ako spustiť na iPhone a pridať na plochu
 
@@ -36,13 +36,16 @@ Na klávesnici (počítač): šípky = pohyb a otočenie, medzerník = zasunutie
 
 ## Funkcie
 
-- 🕹️ Game Boy vzhľad — čiernobiele pixelové kocky, žiadne farby
+- 🍬 **pastelové kocky s 3D efektom** — zaoblené rohy, gradient a lesk,
+  každý typ kocky má svoju farbu; retro čiernobiele UI okolo
 - 🐢 pomalé padanie pre malé deti (1,2 s na riadok, zrýchľuje len jemne)
-- 👻 bodkovaný **marker dopadu** ukazuje, kam kocka zapadne
+- 👻 čiarkovaný **marker dopadu** vo farbe kocky ukazuje, kam zapadne
 - 🧒 štedrý čas na doposunutie kocky po dopade
 - 🏆 **skóre pre viacerých hráčov** — každý hráč má meno a svoj rekord,
   na konci hry sa ukáže rebríček (ukladá sa lokálne v telefóne)
-- 🔊 jednoduché pípacie zvuky (dajú sa vypnúť tlačidlom ♪)
+- 🔊 zvuky: **dopad kocky** (buchnutie), **zmazanie riadku** (melódia),
+  švih, otočenie, nová úroveň… (dajú sa vypnúť tlačidlom ♪);
+  ak iPhone nehrá, skontroluj prepínač tichého režimu
 - 📴 offline PWA — manifest + service worker, inštalácia na plochu
 
 ## Súbory

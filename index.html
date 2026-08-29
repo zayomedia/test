@@ -50,7 +50,7 @@ header{
 #nextLbl{font-size:9px;color:var(--mid);font-weight:700;letter-spacing:1px}
 #nextCv{
   width:36px;height:36px;border:2px solid var(--ink);background:var(--paper);
-  image-rendering:pixelated;display:block;
+  display:block;
 }
 .iconBtn{
   width:40px;height:36px;border:2px solid var(--ink);border-radius:8px;
@@ -75,7 +75,7 @@ main{
 }
 #cv{
   border:4px solid var(--ink);background:var(--paper);
-  image-rendering:pixelated;display:block;border-radius:2px;
+  display:block;border-radius:2px;
 }
 .hint{
   display:flex;flex-direction:column;gap:4px;text-align:left;
@@ -201,7 +201,7 @@ h1{
 'use strict';
 /* ============ ZETRIS — čiernobiely Game Boy tetris pre deti ============ */
 
-const COLS=10, CELL=10;                   // 10 stĺpcov po 10 px, plocha na 100 % šírky displeja
+const COLS=10;                            // 10 stĺpcov, plocha na 100 % šírky displeja
 let ROWS=18;                              // počet riadkov sa prispôsobí výške displeja (vo fit)
 const LOCK_MS=650, LOCK_RESETS=12;        // štedrý čas na doposunutie kocky po dopade
 const CLEAR_MS=420, BLINK_MS=70;
@@ -209,7 +209,21 @@ const TAP_PX=14, SWIPE_PX=55, SWIPE_VY=0.4; // gestá: ťuknutie / švih dole
 const SCORE_TBL={1:100,2:300,3:500,4:800};
 const gravMs=lvl=>Math.max(450,1200-(lvl-1)*100);  // pomalý štart pre 6-ročné dieťa
 
-const INK='#141414', MID='#8a8a8a', LT='#cfcfcf', PAPER='#f4f4f4';
+const PAPER='#f4f4f4';
+const COLORS={                            // pastelové farby kociek
+  I:'#a7dbe8', O:'#f6e3a1', T:'#cfb9e6', S:'#b8e2b2',
+  Z:'#f5b8c4', J:'#b0c7ec', L:'#f8cda6',
+};
+function shade(hex,f){                    // f>0 zosvetlí, f<0 stmaví
+  const n=parseInt(hex.slice(1),16),t=f<0?0:255,a=Math.abs(f);
+  const m=v=>Math.round(v+(t-v)*a);
+  return 'rgb('+m(n>>16&255)+','+m(n>>8&255)+','+m(n&255)+')';
+}
+function rr(c,x,y,w,h,r){                 // zaoblený obdĺžnik
+  c.beginPath();c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+}
 
 const SHAPES={
   I:{n:4,c:[[0,1],[1,1],[2,1],[3,1]]},
@@ -240,17 +254,33 @@ const curPlayer=()=>db.players.find(p=>p.n===db.last)||null;
 let AC=null, muted=LS.get('zetris-muted',false);
 function ac(){
   if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(AC.state==='suspended')AC.resume().catch(()=>{});
   return AC;
 }
-function beep(freq,dur,vol,delay){
+function beep(freq,dur,vol,delay,type){
   if(muted)return;
   try{
     const c=ac();if(!c)return;
     const t0=c.currentTime+(delay||0);
     const o=c.createOscillator(),g=c.createGain();
-    o.type='square';o.frequency.value=freq;
+    o.type=type||'square';o.frequency.value=freq;
     g.gain.setValueAtTime(vol||0.12,t0);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(g);g.connect(c.destination);
+    o.start(t0);o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+function sweep(f0,f1,dur,vol,type,delay){  // tón s kĺzavou výškou
+  if(muted)return;
+  try{
+    const c=ac();if(!c)return;
+    const t0=c.currentTime+(delay||0);
+    const o=c.createOscillator(),g=c.createGain();
+    o.type=type||'triangle';
+    o.frequency.setValueAtTime(f0,t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t0+dur);
+    g.gain.setValueAtTime(vol||0.2,t0);
     g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
     o.connect(g);g.connect(c.destination);
     o.start(t0);o.stop(t0+dur+0.02);
@@ -258,13 +288,17 @@ function beep(freq,dur,vol,delay){
 }
 const sfx={
   move(){beep(360,0.03,0.05)},
-  rot(){beep(620,0.05,0.1)},
-  drop(){beep(150,0.09,0.18)},
-  lock(){beep(230,0.05,0.1)},
-  clear(n){beep(523,0.08,0.14);beep(659,0.08,0.14,0.08);beep(784,0.12,0.14,0.16);
-           if(n>=4)beep(1047,0.2,0.16,0.26)},
-  lvl(){beep(660,0.08,0.12);beep(880,0.14,0.12,0.09)},
-  over(){beep(392,0.12,0.12);beep(294,0.12,0.12,0.13);beep(196,0.3,0.12,0.26)},
+  rot(){beep(620,0.05,0.12)},
+  whoosh(){sweep(700,160,0.09,0.16,'sawtooth')},               // let kocky dole
+  place(){sweep(180,70,0.13,0.34,'triangle');beep(430,0.04,0.1,0.02)}, // podanie (dopad)
+  clear(n){                                                    // mazanie riadku
+    beep(523,0.09,0.22);beep(659,0.09,0.22,0.09);
+    beep(784,0.1,0.22,0.18);beep(1047,0.14,0.2,0.27);
+    beep(1568,0.16,0.12,0.34,'triangle');
+    if(n>=4){beep(1319,0.09,0.2,0.44);beep(1568,0.22,0.2,0.53)}
+  },
+  lvl(){beep(660,0.08,0.14);beep(880,0.14,0.14,0.09)},
+  over(){beep(392,0.12,0.14);beep(294,0.12,0.14,0.13);beep(196,0.3,0.14,0.26)},
 };
 
 /* ---------- stav hry ---------- */
@@ -330,7 +364,7 @@ function hardDrop(){
   let n=0;
   while(!collide(cur.c,cur.x,cur.y+1)){cur.y++;n++}
   score+=n*2;
-  sfx.drop();
+  sfx.whoosh();
   lockPiece();
   updateHud();
 }
@@ -349,7 +383,7 @@ function lockPiece(){
   for(const [cx,cy] of cur.c){
     const by=cur.y+cy;
     if(by<0){gameOver();return}
-    board[by][cur.x+cx]=1;
+    board[by][cur.x+cx]=cur.t;
   }
   const full=[];
   for(let y=0;y<ROWS;y++)if(board[y].every(v=>v))full.push(y);
@@ -357,7 +391,7 @@ function lockPiece(){
     state='clearing';clearRows=full;clearStart=performance.now();
     sfx.clear(full.length);
   }else{
-    sfx.lock();
+    sfx.place();
     if(!spawnNext())return;
   }
 }
@@ -408,52 +442,64 @@ function resumeGame(){
   state='playing';
 }
 
-/* ---------- kreslenie (čiernobiele, pixelové) ---------- */
-function cellActive(c,x,y){          // padajúca kocka — najtmavšia
-  const X=x*CELL,Y=y*CELL;
-  c.fillStyle=INK;c.fillRect(X,Y,CELL,CELL);
-  c.fillStyle=LT;c.fillRect(X+2,Y+2,CELL-4,CELL-4);
-  c.fillStyle=INK;c.fillRect(X+4,Y+4,2,2);
+/* ---------- kreslenie: pastelové kocky s 3D efektom ---------- */
+function drawBlock(c,gx,gy,cs,type,muted){
+  const col=COLORS[type]||'#c8c8c8';          // odtiene vždy z pôvodnej hex farby
+  const x=gx*cs,y=gy*cs;
+  const pad=Math.max(1,cs*0.045),r=cs*0.24,w=cs-2*pad;
+  const grd=c.createLinearGradient(0,y,0,y+cs);
+  grd.addColorStop(0,shade(col,muted?0.22:0.30));      // svetlý vrch
+  grd.addColorStop(0.45,muted?shade(col,-0.07):col);   // usadené o chlp tmavšie
+  grd.addColorStop(1,shade(col,muted?-0.20:-0.16));    // tmavší spodok
+  rr(c,x+pad,y+pad,w,w,r);
+  c.fillStyle=grd;c.fill();
+  c.lineWidth=Math.max(1,cs*0.06);
+  c.strokeStyle=shade(col,-0.34);
+  c.stroke();
+  rr(c,x+pad+w*0.14,y+pad+w*0.08,w*0.72,w*0.30,r*0.6);  // lesk
+  c.fillStyle=muted?'rgba(255,255,255,0.28)':'rgba(255,255,255,0.5)';
+  c.fill();
 }
-function cellLocked(c,x,y){          // usadené kocky — svetlejšia „tehlička“
-  const X=x*CELL,Y=y*CELL;
-  c.fillStyle=INK;c.fillRect(X,Y,CELL,CELL);
-  c.fillStyle=MID;c.fillRect(X+1,Y+1,CELL-2,CELL-2);
-  c.fillStyle=LT;c.fillRect(X+3,Y+3,CELL-6,CELL-6);
-}
-function cellGhost(x,y){             // marker dopadu — bodkovaný obrys
-  ctx.save();
-  ctx.strokeStyle=MID;ctx.lineWidth=1;ctx.setLineDash([2,2]);
-  ctx.strokeRect(x*CELL+0.5,y*CELL+0.5,CELL-1,CELL-1);
-  ctx.restore();
+function drawGhost(c,gx,gy,cs,type){          // marker dopadu — čiarkovaný obrys
+  const x=gx*cs,y=gy*cs,pad=cs*0.10,w=cs-2*pad;
+  c.save();
+  c.setLineDash([cs*0.16,cs*0.12]);
+  c.lineWidth=Math.max(1,cs*0.06);
+  c.strokeStyle=shade(COLORS[type]||'#999999',-0.25);
+  rr(c,x+pad,y+pad,w,w,cs*0.2);
+  c.stroke();
+  c.restore();
 }
 function draw(t){
+  const cs=cv.width/COLS;
   ctx.fillStyle=PAPER;ctx.fillRect(0,0,cv.width,cv.height);
-  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(board&&board[y][x])cellLocked(ctx,x,y);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)
+    if(board&&board[y][x])drawBlock(ctx,x,y,cs,board[y][x],true);
   if(state==='clearing'){
     const on=Math.floor((t-clearStart)/BLINK_MS)%2===0;
     for(const r of clearRows){
-      ctx.fillStyle=on?INK:PAPER;
-      ctx.fillRect(0,r*CELL,COLS*CELL,CELL);
+      ctx.fillStyle=on?'#ffffff':'#ffdf8e';
+      ctx.fillRect(0,r*cs,COLS*cs,cs);
     }
   }
   if(state==='playing'&&cur){
     const gy=ghostY();
-    if(gy>cur.y)for(const [cx,cy] of cur.c)if(gy+cy>=0)cellGhost(cur.x+cx,gy+cy);
-    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)cellActive(ctx,cur.x+cx,cur.y+cy);
+    if(gy>cur.y)for(const [cx,cy] of cur.c)if(gy+cy>=0)drawGhost(ctx,cur.x+cx,gy+cy,cs,cur.t);
+    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)drawBlock(ctx,cur.x+cx,cur.y+cy,cs,cur.t,false);
   }
   if(state==='paused'&&cur){
-    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)cellActive(ctx,cur.x+cx,cur.y+cy);
+    for(const [cx,cy] of cur.c)if(cur.y+cy>=0)drawBlock(ctx,cur.x+cx,cur.y+cy,cs,cur.t,false);
   }
 }
 function drawNext(){
-  nctx.fillStyle=PAPER;nctx.fillRect(0,0,40,40);
+  nctx.fillStyle=PAPER;nctx.fillRect(0,0,nextCv.width,nextCv.height);
   if(!nxt)return;
+  const cs=nextCv.width/4;
   let minX=9,maxX=-9,minY=9,maxY=-9;
   for(const [x,y] of nxt.c){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
   const ox=Math.floor((4-(maxX-minX+1))/2)-minX;
   const oy=Math.floor((4-(maxY-minY+1))/2)-minY;
-  for(const [x,y] of nxt.c)cellActive(nctx,x+ox,y+oy);
+  for(const [x,y] of nxt.c)drawBlock(nctx,x+ox,y+oy,cs,nxt.t,false);
 }
 
 /* ---------- hlavná slučka ---------- */
@@ -540,11 +586,14 @@ function fit(){
   if(w<=0||h<=0)return;
   if(state==='menu'||state==='over'){                   // riadky meníme len mimo hry
     const r=Math.max(8,Math.min(18,Math.floor(h/(w/COLS))));
-    if(r!==ROWS){ROWS=r;board=newBoard();cv.height=ROWS*CELL;}
+    if(r!==ROWS){ROWS=r;board=newBoard();}
   }
   const cell=Math.min(w/COLS,h/ROWS);
   cv.style.width=(cell*COLS)+'px';
   cv.style.height=(cell*ROWS)+'px';
+  const d=Math.min(3,window.devicePixelRatio||1);       // ostré kreslenie na retine
+  cv.width=Math.round(cell*COLS*d);
+  cv.height=Math.round(cell*ROWS*d);
 }
 
 /* ---------- ovládanie gestami: ťahaj = posuň, ťukni = otoč, švihni dole = zasuň ---------- */
@@ -631,6 +680,8 @@ window.addEventListener('orientationchange',()=>setTimeout(fit,150));
 
 /* ---------- štart ---------- */
 board=newBoard();
+{const d=Math.min(3,window.devicePixelRatio||1);
+ nextCv.width=Math.round(36*d);nextCv.height=Math.round(36*d);}
 if(muted)$('btnSound').classList.add('off');
 renderPlayers();updateHud();fit();
 requestAnimationFrame(t=>{lastT=t;fit();requestAnimationFrame(loop)});
