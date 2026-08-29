@@ -139,6 +139,10 @@ h1{
 #topList li{display:flex;justify-content:space-between;gap:14px}
 #topList li.me{background:var(--ink);color:var(--paper);margin:0 -8px;padding:1px 8px;border-radius:6px}
 .btnRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ver{
+  position:absolute;bottom:6px;right:10px;
+  font-size:10px;color:var(--mid);letter-spacing:1px;font-weight:700;
+}
 </style>
 </head>
 <body>
@@ -175,6 +179,7 @@ h1{
         <span>▼&#xFE0E; ŠVIHNI DOLE = ZASUŇ</span>
       </div>
       <button id="startBtn" class="big">ŠTART ▶&#xFE0E;</button>
+      <span id="ver" class="ver"></span>
     </div>
 
     <div id="paused" class="ov" hidden>
@@ -201,6 +206,7 @@ h1{
 'use strict';
 /* ============ ZETRIS — čiernobiely Game Boy tetris pre deti ============ */
 
+const GAME_VER='v5';                      // zobrazené v menu — podľa toho vidno, či beží najnovšia verzia
 const COLS=10;                            // 10 stĺpcov, plocha na 100 % šírky displeja
 let ROWS=18;                              // počet riadkov sa prispôsobí výške displeja (vo fit)
 const LOCK_MS=650, LOCK_RESETS=12;        // štedrý čas na doposunutie kocky po dopade
@@ -682,6 +688,7 @@ window.addEventListener('orientationchange',()=>setTimeout(fit,150));
 board=newBoard();
 {const d=Math.min(3,window.devicePixelRatio||1);
  nextCv.width=Math.round(36*d);nextCv.height=Math.round(36*d);}
+$('ver').textContent=GAME_VER;
 if(muted)$('btnSound').classList.add('off');
 renderPlayers();updateHud();fit();
 requestAnimationFrame(t=>{lastT=t;fit();requestAnimationFrame(loop)});
@@ -694,6 +701,10 @@ window.__zetris={get:()=>({state,t:cur&&cur.t,x:cur&&cur.x,y:cur&&cur.y,
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+  let swReloaded=false;                    // po prevzatí novým SW sa stránka raz obnoví
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloaded)return;swReloaded=true;location.reload();
   });
 }
 /*SW-REG-END*/

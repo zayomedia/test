@@ -1,5 +1,6 @@
-/* Zetris service worker — všetko sa uloží do cache, hra funguje aj offline. */
-const VERSION = 'zetris-v1';
+/* Zetris service worker — NETWORK-FIRST: vždy skúsi stiahnuť najnovšiu verziu,
+   cache slúži len ako záloha pre offline hranie. Staré cache sa mažú pri aktivácii. */
+const VERSION = 'zetris-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -26,13 +27,15 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit =>
-      hit ||
-      fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
+      if (res && res.ok) {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(e.request, copy));
-        return res;
-      }).catch(() => caches.match('./index.html'))
+      }
+      return res;
+    }).catch(() =>
+      caches.match(e.request, { ignoreSearch: true })
+        .then(hit => hit || caches.match('./index.html'))
     )
   );
 });
